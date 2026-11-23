@@ -46,6 +46,14 @@ CAPTION_PATTERN = re.compile(
     re.IGNORECASE
 )
 
+# Regex nhận diện biểu thức toán học / phép tính / công thức (không bao giờ là Heading)
+MATH_FORMULA_PATTERN = re.compile(
+    r'(\d+[\s\.,]*[\+\*×÷][\s\.,]*\d+|'       # phép tính: 2.5 + 6, 6 × 0.6
+    r'\b=\s*[\d\.,]+(\s*(m|cm|mm|km|kg|vnđ|đ|đồng|usd|%))?$|'  # kết quả: = 11.9 m, = 391.339.000 VNĐ
+    r'^\s*[\+\*×÷/=])',                         # bắt đầu bằng toán tử
+    re.IGNORECASE
+)
+
 # Regex nhận diện Heading số thông thường (1., 1.1, 1.1.1, 1.1.1.1) và đề mục dở dang (3.1.)
 NUMBERED_HEADING_PATTERN = re.compile(
     r'^(\d+(\.\d+)*)\.?(\s+(.*))?$'
@@ -153,6 +161,10 @@ class WaterfallClassifier:
         # Loại bỏ dấu kết thúc để so khớp whitelist nếu có
         clean_upper = upper_text.rstrip(':. ')
 
+        # 0. Kiểm tra nếu là công thức toán / biểu thức tính toán -> Không bao giờ là Heading
+        if MATH_FORMULA_PATTERN.search(text) or "=" in text:
+            return False, None, None
+
         # 1. Kiểm tra Whitelist A: Heading 1 Unnumbered (Vào TOC)
         if clean_upper in Config.TOC_UNNUMBERED_WHITELIST:
             return True, ParagraphType.HEADING_UNNUMBERED, 1
@@ -202,14 +214,38 @@ class WaterfallClassifier:
         if num_match:
             num_part = num_match.group(1)
             title_part = (num_match.group(4) or "").strip()
+
+            # Không chấp nhận nếu tiêu đề bắt đầu bằng toán tử toán học (+, -, *, ×, /, =, v.v.)
+            if re.match(r'^[\+\-\*×÷\/=\^\%]', title_part):
+                return False, None, None
+
+            # Phân tách các phân đoạn số
+            segments = [p for p in num_part.split('.') if p]
+
+            # Kiểm tra định dạng số đề mục hợp lệ:
+            # - Không chứa số 0 (không có đề mục 1.0 hay 3.0.0)
+            # - Không có số phân đoạn dài có số 0 đứng đầu như '000' trong '3.000.000' (dấu phân cách phần nghìn tiền tệ/số lớn)
+            # - Mỗi phân đoạn không vượt quá 50 (đề mục hợp lý)
+            if any(p == "0" or (len(p) > 1 and p.startswith("0")) or (p.isdigit() and int(p) > 50) for p in segments):
+                return False, None, None
+
             try:
-                candidate_path = [int(p) for p in num_part.split('.') if p]
+                candidate_path = [int(p) for p in segments]
             except ValueError:
                 candidate_path = []
+
+            # Đề mục không được chứa số <= 0
+            if any(p <= 0 for p in candidate_path):
+                return False, None, None
 
             # Đề mục dở dang cấp 1 chỉ có số ("1.") mà không có tiêu đề thì không phải heading
             if len(candidate_path) == 1 and not title_part:
                 candidate_path = []
+
+            # Đề mục cấp con (>= 2 số) có tiêu đề thì tiêu đề phải chứa ít nhất 1 chữ cái
+            if len(candidate_path) >= 2 and title_part:
+                if not re.search(r'[a-zA-Z\u00C0-\u024F\u1EA0-\u1EF9]', title_part):
+                    candidate_path = []
 
             if candidate_path:
                 is_bold = any(r.bold for r in paragraph.runs if r.text.strip())
@@ -254,6 +290,19 @@ class WaterfallClassifier:
         """
         text = unicodedata.normalize('NFC', paragraph.text.strip())
         if not text or len(text) > 110 or len(text) < 4:
+            return False
+
+        # Nếu là List bullet hoặc marker như a), b), 1), •, -, + -> Là List, KHÔNG gửi cho AI Fallback!
+        if LIST_BULLET_PATTERN.match(text):
+            return False
+
+        # Nếu có numPr -> Là List item, KHÔNG gửi cho AI Fallback!
+        num_id, _ = self.numbering_parser.extract_num_pr(paragraph)
+        if num_id is not None:
+            return False
+
+        # Nếu là công thức toán hoặc chứa toán tử toán học hoặc dấu '='
+        if MATH_FORMULA_PATTERN.search(text) or "=" in text:
             return False
 
         # Nếu kết thúc bằng dấu chấm câu bình thường hoặc dấu hai chấm

@@ -272,7 +272,14 @@ class DocumentStandardizer:
                     stats["heading_unnumbered_count"] += 1
                 continue
 
-            # Kiểm tra ứng viên nghi vấn cho AI Fallback trước khi gán List/Body
+            # Tầng 4: List items
+            is_list, list_lvl = classifier.is_tier4_list(p)
+            if is_list:
+                ListNormalizer.normalize_list_item(p, level=list_lvl)
+                stats["list_items_count"] += 1
+                continue
+
+            # Kiểm tra ứng viên nghi vấn cho AI Fallback trước khi gán Body
             if classifier.is_ambiguous_candidate(p):
                 prev_text = doc.paragraphs[i-1].text[:80] if i > 0 else ""
                 next_text = doc.paragraphs[i+1].text[:80] if i + 1 < len(doc.paragraphs) else ""
@@ -284,13 +291,6 @@ class DocumentStandardizer:
                     "next_text": next_text
                 })
                 # Đánh dấu tạm thời, sẽ xử lý sau batch
-                continue
-
-            # Tầng 4: List items
-            is_list, list_lvl = classifier.is_tier4_list(p)
-            if is_list:
-                ListNormalizer.normalize_list_item(p, level=list_lvl)
-                stats["list_items_count"] += 1
                 continue
 
             # Tầng 5: Body Text

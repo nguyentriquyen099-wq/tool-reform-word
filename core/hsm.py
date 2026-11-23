@@ -117,6 +117,17 @@ class HierarchicalStateMachine:
             self._list_item_number = 0
             return True, 1
 
+        # Không cho phép candidate_path chứa số 0 hoặc âm
+        if any(p <= 0 for p in candidate_path):
+            return False, 0
+
+        # Nếu có bước nhảy lên chương mới (major_cand == curr_major + 1)
+        # nhưng là đề mục cấp con (cand_len > 1):
+        # Đề mục con đầu tiên của chương mới BẮT BUỘC phải bắt đầu từ .1 (ví dụ: 2.1, không thể nhảy thẳng vào 2.5!)
+        if self.current_path and candidate_path[0] == self.current_path[0] + 1 and cand_len > 1:
+            if candidate_path[1] > 1:
+                return False, 0
+
         # Quy tắc 4: Kiểm tra cấp con (cand_len > 1)
         # candidate_path phải khớp tiền tố với current_path
         major_cand = candidate_path[0]
@@ -245,13 +256,21 @@ class AIFallbackClassifier:
         """
         Bộ quy tắc dự phòng khi không có Internet hoặc chưa nhập API Key
         """
-        from core.classifier import CAPTION_PATTERN
+        from core.classifier import CAPTION_PATTERN, LIST_BULLET_PATTERN, MATH_FORMULA_PATTERN
 
         results = {}
         for c in candidates:
             c_id = c["id"]
             text = unicodedata.normalize('NFC', c["text"].strip())
             is_bold = c.get("is_bold", False)
+
+            # 0. Nếu là List item hoặc công thức toán -> Không bao giờ là Heading
+            if LIST_BULLET_PATTERN.match(text):
+                results[c_id] = "LIST"
+                continue
+            if MATH_FORMULA_PATTERN.search(text) or "=" in text:
+                results[c_id] = "BODY"
+                continue
 
             # 1. Kiểm tra Caption (hỗ trợ cả có và không có số thứ tự)
             if CAPTION_PATTERN.match(text):

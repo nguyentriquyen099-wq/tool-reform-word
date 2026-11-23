@@ -147,6 +147,8 @@ try {{
     $doc = $word.Documents.Open('{ps_path}')
     $doc.Fields.Update()
     foreach ($toc in $doc.TablesOfContents) {{
+        $toc.UpperHeadingLevel = 1
+        $toc.LowerHeadingLevel = 4
         $toc.Update()
     }}
     $doc.Save()
@@ -383,7 +385,7 @@ try {{
     def create_toc_field(paragraph, use_complex_field: bool = False):
         r"""
         Chèn trường mã TOC tự động chuẩn của Word:
-        - Mặc định: <w:fldSimple w:instr="TOC \o &quot;1-3&quot; \h \z \u"/>
+        - Mặc định: <w:fldSimple w:instr="TOC \o &quot;1-4&quot; \h \z \u"/>
         - Hoặc: cấu trúc complex field w:fldChar (begin/separate/end)
         """
         p_elem = paragraph._element
@@ -392,7 +394,7 @@ try {{
 
         if not use_complex_field:
             fldSimple = OxmlElement('w:fldSimple')
-            fldSimple.set(qn('w:instr'), r'TOC \o "1-3" \h \z \u')
+            fldSimple.set(qn('w:instr'), r'TOC \o "1-4" \h \z \u')
             fldSimple.set(qn('w:dirty'), 'true')
 
             r = OxmlElement('w:r')
@@ -432,7 +434,7 @@ try {{
             r_instr = OxmlElement('w:r')
             instr = OxmlElement('w:instrText')
             instr.set(qn('xml:space'), 'preserve')
-            instr.text = r' TOC \o "1-3" \h \z \u '
+            instr.text = r' TOC \o "1-4" \h \z \u '
             r_instr.append(instr)
             p_elem.append(r_instr)
 
@@ -593,6 +595,25 @@ try {{
         return None
 
     @classmethod
+    def upgrade_toc_field_level(cls, doc, max_level: int = 4):
+        """
+        Cập nhật tất cả các trường TOC trong tài liệu từ phạm vi cũ (1-3) lên 1-4
+        """
+        try:
+            target_rep = rf'\o "1-{max_level}"'
+            for fld in doc._element.xpath('.//w:fldSimple'):
+                instr = fld.get(qn('w:instr')) or ""
+                if 'TOC' in instr.upper():
+                    new_instr = re.sub(r'\\o\s+"[0-9]-[0-9]"', lambda m: target_rep, instr)
+                    fld.set(qn('w:instr'), new_instr)
+
+            for instr in doc._element.xpath('.//w:instrText'):
+                if instr.text and 'TOC' in instr.text.upper():
+                    instr.text = re.sub(r'\\o\s+"[0-9]-[0-9]"', lambda m: target_rep, instr.text)
+        except Exception as e:
+            logger.debug(f"Lỗi khi nâng cấp độ sâu trường TOC: {e}")
+
+    @classmethod
     def ensure_table_of_contents(cls, doc, cover_end_idx: int = 0, use_complex_field: bool = False) -> Dict[str, Any]:
         """
         Tự động phát hiện và chèn trang MỤC LỤC tự động chuẩn OpenXML:
@@ -603,6 +624,7 @@ try {{
         """
         # 1. Đã có trường TOC xịn
         if cls.has_toc_field(doc):
+            cls.upgrade_toc_field_level(doc, max_level=4)
             toc_heading_info = cls.find_toc_heading(doc)
             if toc_heading_info:
                 _, p_heading = toc_heading_info
