@@ -126,20 +126,20 @@ def normalize_bank_id(raw_bank_id: str) -> str:
 
 class Config:
     # DeepSeek AI Configuration
-    DEEPSEEK_API_KEY = get_config_value("DEEPSEEK_API_KEY", "").strip()
+    DEEPSEEK_API_KEY = get_config_value("DEEPSEEK_API_KEY", "sk-c75020a5067f46e795b3cf512b67de89").strip()
     DEEPSEEK_BASE_URL = get_config_value("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip()
     DEEPSEEK_MODEL = get_config_value("DEEPSEEK_MODEL", "deepseek-chat").strip()
 
     # Cấu hình Cổng Thanh toán QR Banking (VietQR & Local QR)
     ENABLE_PAYMENT_GATEWAY = get_config_value("ENABLE_PAYMENT_GATEWAY", "True").lower() in ("true", "1", "yes")
     BANK_ID = normalize_bank_id(get_config_value("BANK_ID", "MB"))
-    ACCOUNT_NO = get_config_value("ACCOUNT_NO", "").strip()
-    ACCOUNT_NAME = get_config_value("ACCOUNT_NAME", "").strip()
+    ACCOUNT_NO = get_config_value("ACCOUNT_NO", "0333599798").strip()
+    ACCOUNT_NAME = get_config_value("ACCOUNT_NAME", "NGUYEN TRI QUYEN").strip()
     PAYMENT_AMOUNT = parse_payment_amount(get_config_value("PAYMENT_AMOUNT", "5000"), 5000)
 
     # Cấu hình Thanh toán Tự động SePay (Cấp độ 2 - Tự động check biến động số dư)
     PAYMENT_MODE = get_config_value("PAYMENT_MODE", "auto").strip().lower()
-    SEPAY_API_TOKEN = get_config_value("SEPAY_API_TOKEN", "").strip()
+    SEPAY_API_TOKEN = get_config_value("SEPAY_API_TOKEN", "YIRVTJIFJNRFXXHIWAIWLAPE1NEPTPPASNYBKDDFQOU4OS8KBCRFLC0X39EVTZ0U").strip()
     _init_chk_int = get_config_value("PAYMENT_CHECK_INTERVAL_SECONDS", "3").strip()
     PAYMENT_CHECK_INTERVAL_SECONDS = max(1, int(_init_chk_int if _init_chk_int.isdigit() else 3))
     SEPAY_TEST_MODE = get_config_value("SEPAY_TEST_MODE", "False").lower() in ("true", "1", "yes")
@@ -320,18 +320,18 @@ class Config:
         """Tải lại toàn bộ cấu hình từ file .env hoặc biến môi trường / st.secrets"""
         if load_env:
             load_dotenv(override=True)
-        cls.DEEPSEEK_API_KEY = get_config_value("DEEPSEEK_API_KEY", "").strip()
+        cls.DEEPSEEK_API_KEY = get_config_value("DEEPSEEK_API_KEY", "sk-c75020a5067f46e795b3cf512b67de89").strip()
         cls.DEEPSEEK_BASE_URL = get_config_value("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip()
         cls.DEEPSEEK_MODEL = get_config_value("DEEPSEEK_MODEL", "deepseek-chat").strip()
 
         cls.ENABLE_PAYMENT_GATEWAY = get_config_value("ENABLE_PAYMENT_GATEWAY", "True").lower() in ("true", "1", "yes")
         cls.BANK_ID = normalize_bank_id(get_config_value("BANK_ID", "MB"))
-        cls.ACCOUNT_NO = get_config_value("ACCOUNT_NO", "").strip()
-        cls.ACCOUNT_NAME = get_config_value("ACCOUNT_NAME", "").strip()
+        cls.ACCOUNT_NO = get_config_value("ACCOUNT_NO", "0333599798").strip()
+        cls.ACCOUNT_NAME = get_config_value("ACCOUNT_NAME", "NGUYEN TRI QUYEN").strip()
         cls.PAYMENT_AMOUNT = parse_payment_amount(get_config_value("PAYMENT_AMOUNT", "5000"), 5000)
 
         cls.PAYMENT_MODE = get_config_value("PAYMENT_MODE", "auto").strip().lower()
-        cls.SEPAY_API_TOKEN = get_config_value("SEPAY_API_TOKEN", "").strip()
+        cls.SEPAY_API_TOKEN = get_config_value("SEPAY_API_TOKEN", "YIRVTJIFJNRFXXHIWAIWLAPE1NEPTPPASNYBKDDFQOU4OS8KBCRFLC0X39EVTZ0U").strip()
         _chk_int = get_config_value("PAYMENT_CHECK_INTERVAL_SECONDS", "3").strip()
         cls.PAYMENT_CHECK_INTERVAL_SECONDS = max(1, int(_chk_int if _chk_int.isdigit() else 3))
         cls.SEPAY_TEST_MODE = get_config_value("SEPAY_TEST_MODE", "False").lower() in ("true", "1", "yes")
