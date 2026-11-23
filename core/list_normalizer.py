@@ -37,12 +37,15 @@ class ListNormalizer:
         # 1. Làm sạch các ký tự bullet rác ở Run đầu tiên
         RunManipulator.clean_leading_junk_and_symbols(paragraph, remove_bullets=True)
 
-        # 2. Gỡ bỏ thẻ w:numPr khỏi paragraph để không bị double-bullet trong Word
+        # 2. Gỡ bỏ thẻ w:numPr và w:outlineLvl khỏi paragraph để không bị double-bullet hay lọt vào TOC
         pPr = paragraph._element.find(qn('w:pPr'))
         if pPr is not None:
             numPr = pPr.find(qn('w:numPr'))
             if numPr is not None:
                 pPr.remove(numPr)
+            outlineLvl = pPr.find(qn('w:outlineLvl'))
+            if outlineLvl is not None:
+                pPr.remove(outlineLvl)
 
         # 3. Xác định tiền tố marker theo cấp độ
         marker = "- " if level == 1 else "+ "

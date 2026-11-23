@@ -635,6 +635,13 @@ class DocumentStandardizer:
             except Exception:
                 pass
 
+        # Đảm bảo gỡ w:outlineLvl nếu đoạn văn từng bị gán nhầm làm Heading trước đó
+        pPr = paragraph._element.find(qn('w:pPr'))
+        if pPr is not None:
+            outline = pPr.find(qn('w:outlineLvl'))
+            if outline is not None:
+                pPr.remove(outline)
+
         pf = paragraph.paragraph_format
         pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         pf.first_line_indent = Cm(Config.FIRST_LINE_INDENT_CM)

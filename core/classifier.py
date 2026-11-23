@@ -165,6 +165,10 @@ class WaterfallClassifier:
         if MATH_FORMULA_PATTERN.search(text) or "=" in text:
             return False, None, None
 
+        # 0b. Nếu bắt đầu bằng ký hiệu danh sách (a), b), -, +, •...) -> Không bao giờ là Heading
+        if LIST_BULLET_PATTERN.match(text):
+            return False, None, None
+
         # 1. Kiểm tra Whitelist A: Heading 1 Unnumbered (Vào TOC)
         if clean_upper in Config.TOC_UNNUMBERED_WHITELIST:
             return True, ParagraphType.HEADING_UNNUMBERED, 1
