@@ -19,15 +19,9 @@ __pycache__/
 .env
 .streamlit/secrets.toml
 
-# File tạm và file khóa của Microsoft Word
-~$*.docx
+# File Word (.docx) tạm thời / test / xuất ra
+*.docx
 *.tmp
-
-# File test và file xuất tạm thời (giữ lại Mẫu form.docx)
-File_test_systems_chuan_hoa.docx
-output_test_systems.docx
-test_out.docx
-test_input_sample.docx
 
 # Thư mục log và scratch
 scratch/
