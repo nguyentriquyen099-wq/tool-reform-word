@@ -170,9 +170,27 @@ class DocumentZoner:
         except Exception:
             return False
 
+    @staticmethod
+    def _is_code_box_table(table) -> bool:
+        """Nhận diện bảng 1x1 dùng làm khung mã nguồn (Code Block) để bảo toàn font monospace & căn lề trái"""
+        if len(table.rows) != 1 or len(table.columns) != 1:
+            return False
+        cell = table.rows[0].cells[0]
+        monospace_fonts = {"consolas", "courier new", "courier", "fira code", "jetbrains mono", "menlo", "monaco", "cascadia code", "lucida console"}
+        for p in cell.paragraphs:
+            for r in p.runs:
+                fname = (r.font.name or "").strip().lower()
+                if fname in monospace_fonts:
+                    return True
+        full_text = cell.text or ""
+        code_markers = ("__global__", "#include", "// ===", "int main(", "cufftComplex", "cufftPlan", "cudaMalloc", "def ", "import ")
+        return any(m in full_text for m in code_markers)
+
     def _format_single_table(self, table, is_nested: bool = False, is_cover_table: bool = False):
         """Định dạng 1 bảng (hỗ trợ cả bảng lồng nhau)"""
         table.alignment = WD_TABLE_ALIGNMENT.CENTER
+        is_single_cell = (len(table.rows) == 1 and len(table.columns) == 1)
+        is_code_box = self._is_code_box_table(table)
 
         for row_idx, row in enumerate(table.rows):
             for cell in row.cells:
@@ -182,12 +200,22 @@ class DocumentZoner:
                     pf.first_line_indent = Inches(0)
                     pf.left_indent = Inches(0)
                     pf.right_indent = Inches(0)
+
+                    # Khung mã nguồn 1x1 (Code Block): giữ nguyên font monospace, cỡ chữ nhỏ, căn trái
+                    if is_code_box:
+                        pf.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                        pf.line_spacing = 1.05
+                        pf.space_before = Pt(0)
+                        pf.space_after = Pt(0)
+                        continue
+
                     pf.line_spacing = 1.15
                     pf.space_before = Pt(2)
                     pf.space_after = Pt(2)
 
-                    # Dòng đầu của bảng chính (Header row) -> in đậm, căn giữa (trừ bảng trang bìa)
-                    if row_idx == 0 and not is_nested and not is_cover_table:
+                    # Dòng đầu của bảng dữ liệu (Header row) -> in đậm, căn giữa
+                    # (bỏ qua nếu là bảng trang bìa, bảng lồng, hoặc hộp ghi chú 1x1)
+                    if row_idx == 0 and not is_nested and not is_cover_table and not is_single_cell:
                         pf.alignment = WD_ALIGN_PARAGRAPH.CENTER
                         for run in p.runs:
                             self._set_run_font(run, Config.FONT_NAME, Config.TABLE_FONT_SIZE, bold=True)

@@ -173,6 +173,13 @@ class WaterfallClassifier:
         if clean_upper in Config.TOC_UNNUMBERED_WHITELIST:
             return True, ParagraphType.HEADING_UNNUMBERED, 1
 
+        # 1b. Kiểm tra Phụ lục chính ("PHỤ LỤC: ...") -> Heading 1 Unnumbered (Vào TOC)
+        #     và Phụ lục con ("Phụ lục A: ...", "Phụ lục 1: ...") -> Heading 2 (Vào TOC)
+        if re.match(r'^PHỤ\s+LỤC\s*[:\-–—]\s*.+$', upper_text) and len(text) <= 140:
+            return True, ParagraphType.HEADING_UNNUMBERED, 1
+        if re.match(r'^phụ\s+lục\s+[a-z0-9]+[\s:.\-–—]+.+$', text, re.IGNORECASE) and len(text) <= 140:
+            return True, ParagraphType.HEADING_2, 2
+
         # 2. Kiểm tra Whitelist B: Non-TOC Heading (Không vào TOC)
         if clean_upper in Config.NON_TOC_WHITELIST:
             return True, ParagraphType.HEADING_NON_TOC, 1
